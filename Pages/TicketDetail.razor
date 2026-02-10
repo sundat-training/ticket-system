@@ -5,7 +5,6 @@
 @using TicketSystem.Components.Shared
 @inject NavigationManager Navigation
 @inject HttpClient Http
-@inject ToastNotification toast
 @implements IAsyncDisposable
 
 <PageTitle>Ticket @ticket?.TicketNumber</PageTitle>
@@ -147,12 +146,15 @@
     }
 </div>
 
+<ToastNotification @ref="toast" />
+
 @code {
     [Parameter] public int Id { get; set; }
     private TicketDto? ticket;
     private string newComment = "";
     private bool isInternalComment;
     private HubConnection? hubConnection;
+    private ToastNotification toast = null!;
 
     private readonly List<(string Value, string Label)> statuses = new()
     {
@@ -211,7 +213,14 @@
             }
         });
 
-        await hubConnection.StartAsync();
+        try
+        {
+            await hubConnection.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            toast.Show("error", $"SignalR-Verbindung fehlgeschlagen: {ex.Message}");
+        }
     }
 
     private async Task ChangeStatus(string status)
