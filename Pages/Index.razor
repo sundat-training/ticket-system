@@ -12,9 +12,14 @@
 <div class="container mx-auto px-4 py-8">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-3xl font-bold text-gray-800">Ticket Dashboard</h1>
-        <a href="/create" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow transition-colors">
-            + Neues Ticket
-        </a>
+        <div class="flex items-center gap-4">
+            <span class="text-sm @(GetConnectionStatusClass())">
+                @GetConnectionStatusText()
+            </span>
+            <a href="/create" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow transition-colors">
+                + Neues Ticket
+            </a>
+        </div>
     </div>
 
     @if (tickets == null)
@@ -122,14 +127,28 @@
 
         hubConnection.On<TicketDto>("NewTicket", async (ticket) =>
         {
-            await LoadTickets();
+            if (tickets != null)
+            {
+                tickets.Insert(0, ticket);
+            }
+            else
+            {
+                tickets = new List<TicketDto> { ticket };
+            }
             toast.Show("info", $"Neues Ticket: {ticket.TicketNumber}");
             await InvokeAsync(StateHasChanged);
         });
 
         hubConnection.On<TicketDto>("TicketUpdated", async (ticket) =>
         {
-            await LoadTickets();
+            if (tickets != null)
+            {
+                var index = tickets.FindIndex(t => t.Id == ticket.Id);
+                if (index >= 0)
+                {
+                    tickets[index] = ticket;
+                }
+            }
             toast.Show("info", $"Ticket aktualisiert: {ticket.TicketNumber}");
             await InvokeAsync(StateHasChanged);
         });
@@ -140,7 +159,40 @@
             await InvokeAsync(StateHasChanged);
         });
 
-        await hubConnection.StartAsync();
+        try
+        {
+            await hubConnection.StartAsync();
+            Console.WriteLine("[SignalR] Verbindung erfolgreich hergestellt");
+        }
+        catch (Exception ex)
+        {
+            toast.Show("error", $"SignalR-Verbindung fehlgeschlagen: {ex.Message}");
+            Console.WriteLine($"[SignalR] FEHLER: {ex.Message}");
+        }
+    }
+
+    private string GetConnectionStatusText()
+    {
+        return hubConnection?.State switch
+        {
+            HubConnectionState.Connected => "🟢 Live",
+            HubConnectionState.Connecting => "🟡 Verbinden...",
+            HubConnectionState.Disconnected => "🔴 Getrennt",
+            HubConnectionState.Reconnecting => "🟡 Wiederverbinden...",
+            _ => "🔴 Unbekannt"
+        } ?? "�tral Verbinden...";
+    }
+
+    private string GetConnectionStatusClass()
+    {
+        return hubConnection?.State switch
+        {
+            HubConnectionState.Connected => "text-green-600",
+            HubConnectionState.Connecting => "text-yellow-600",
+            HubConnectionState.Disconnected => "text-red-600",
+            HubConnectionState.Reconnecting => "text-yellow-600",
+            _ => "text-gray-500"
+        } ?? "text-gray-500";
     }
 
     public async ValueTask DisposeAsync()

@@ -50,7 +50,9 @@ public class TicketsController : ControllerBase
         var created = await _ticketService.CreateTicketAsync(ticket);
         var dto = TicketDto.FromTicket(created);
         
+        Console.WriteLine($"[SignalR] Sende NewTicket an alle Clients: {dto.TicketNumber}");
         await _hubContext.Clients.All.SendAsync("NewTicket", dto);
+        Console.WriteLine($"[SignalR] NewTicket gesendet für Ticket {dto.TicketNumber}");
         
         return CreatedAtAction(nameof(GetTicket), new { id = created.Id }, dto);
     }
@@ -62,7 +64,9 @@ public class TicketsController : ControllerBase
         if (updated == null) return NotFound();
         
         var dto = TicketDto.FromTicket(updated);
+        Console.WriteLine($"[SignalR] Sende TicketUpdated für Ticket {dto.TicketNumber}");
         await _hubContext.Clients.All.SendAsync("TicketUpdated", dto);
+        Console.WriteLine($"[SignalR] TicketUpdated gesendet für Ticket {dto.TicketNumber}");
         
         return Ok(dto);
     }
@@ -76,8 +80,10 @@ public class TicketsController : ControllerBase
         var ticket = await _ticketService.GetTicketByIdAsync(id);
         var dto = TicketDto.FromTicket(ticket!);
         
+        Console.WriteLine($"[SignalR] Sende StatusChanged für Ticket {id}: {request.Status}");
         await _hubContext.Clients.All.SendAsync("StatusChanged", new { TicketId = id, Status = request.Status });
         await _hubContext.Clients.Group($"ticket-{id}").SendAsync("TicketUpdated", dto);
+        Console.WriteLine($"[SignalR] StatusChanged gesendet für Ticket {id}");
         
         return Ok(dto);
     }
