@@ -1,0 +1,133 @@
+@page "/create"
+@using TicketSystem.Models
+@using TicketSystem.Models.DTOs
+@using TicketSystem.Models.Entities
+@using TicketSystem.Components.Shared
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Neues Ticket erstellen</PageTitle>
+
+<div class="container mx-auto px-4 py-8 max-w-2xl">
+    <div class="mb-6">
+        <a href="/" class="text-blue-600 hover:text-blue-800">Zurueck zum Dashboard</a>
+    </div>
+
+    <div class="bg-white rounded-lg shadow p-6">
+        <h1 class="text-2xl font-bold text-gray-800 mb-6">Neues Ticket erstellen</h1>
+
+        <div class="space-y-6">
+            <div>
+                <label for="title" class="block text-sm font-medium text-gray-700 mb-2">Titel *</label>
+                <input id="title" @bind="model.Title"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Kurze Beschreibung des Problems" />
+            </div>
+
+            <div>
+                <label for="category" class="block text-sm font-medium text-gray-700 mb-2">Kategorie *</label>
+                <select id="category" @bind="model.Category"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Bitte auswaehlen...</option>
+                    <option value="Hardware">Hardware</option>
+                    <option value="Software">Software</option>
+                    <option value="Network">Netzwerk</option>
+                    <option value="Access">Zugriffsrechte</option>
+                    <option value="Other">Sonstiges</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="severity" class="block text-sm font-medium text-gray-700 mb-2">Schweregrad *</label>
+                <select id="severity" @bind="model.Severity"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Bitte auswaehlen...</option>
+                    <option value="Low">Niedrig</option>
+                    <option value="Medium">Mittel</option>
+                    <option value="High">Hoch</option>
+                    <option value="Critical">Kritisch</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Beschreibung *</label>
+                <textarea id="description" @bind="model.Description" rows="6"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Beschreiben Sie das Problem so detailliert wie moeglich..."></textarea>
+            </div>
+
+            <div class="flex gap-4 pt-4">
+                <button type="button" @onclick="HandleSubmit" disabled="@isSubmitting"
+                    class="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                    @(isSubmitting ? "Wird gesendet..." : "Ticket absenden")
+                </button>
+                <a href="/" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg text-center transition-colors">
+                    Abbrechen
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<ToastNotification @ref="toast" />
+
+@code {
+    private CreateTicketModel model = new();
+    private bool isSubmitting;
+    private ToastNotification toast = null!;
+
+    private async Task HandleSubmit()
+    {
+        if (isSubmitting) return;
+
+        if (string.IsNullOrWhiteSpace(model.Title) || model.Title.Length < 5)
+        {
+            toast.Show("error", "Bitte einen Titel mit mindestens 5 Zeichen angeben.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(model.Category) || string.IsNullOrWhiteSpace(model.Severity))
+        {
+            toast.Show("error", "Bitte Kategorie und Schweregrad auswaehlen.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(model.Description) || model.Description.Length < 10)
+        {
+            toast.Show("error", "Bitte eine Beschreibung mit mindestens 10 Zeichen angeben.");
+            return;
+        }
+
+        isSubmitting = true;
+        try
+        {
+            var request = new CreateTicketRequest
+            {
+                Title = model.Title,
+                Description = model.Description,
+                Category = Enum.Parse<TicketCategory>(model.Category),
+                Severity = Enum.Parse<Severity>(model.Severity),
+                CreatedByUserId = 1
+            };
+
+            var response = await Http.PostAsJsonAsync("/api/tickets", request);
+            if (response.IsSuccessStatusCode)
+            {
+                toast.Show("success", "Ticket erfolgreich erstellt.");
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                toast.Show("error", "Fehler beim Erstellen des Tickets.");
+            }
+        }
+        catch (Exception ex)
+        {
+            toast.Show("error", $"Fehler: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

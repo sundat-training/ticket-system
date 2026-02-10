@@ -1,0 +1,27 @@
+# Build outputs
+bin/
+obj/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+
+# Dependencies
+node_modules/
+
+# Runtime data
+tickets.db
+tickets.db-shm
+tickets.db-wal
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Packages
+package-lock.json

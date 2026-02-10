@@ -1,0 +1,19 @@
+@code {
+    [Parameter] public int Priority { get; set; }
+}
+
+@{
+    var (label, colorClass, bgClass, icon) = Priority switch
+    {
+        4 => ("Kritisch", "text-red-700", "bg-red-100", "🔴"),
+        3 => ("Hoch", "text-orange-700", "bg-orange-100", "🟠"),
+        2 => ("Mittel", "text-yellow-700", "bg-yellow-100", "🟡"),
+        1 => ("Niedrig", "text-green-700", "bg-green-100", "🟢"),
+        _ => ("Mittel", "text-yellow-700", "bg-yellow-100", "🟡")
+    };
+}
+
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium @bgClass @colorClass">
+    <span>@icon</span>
+    <span>@label</span>
+</span>

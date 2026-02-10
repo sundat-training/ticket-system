@@ -1,0 +1,19 @@
+@code {
+    [Parameter] public string Status { get; set; } = "";
+}
+
+@{
+    var (label, colorClass, bgClass) = Status switch
+    {
+        "Open" => ("Offen", "text-red-700", "bg-red-100"),
+        "InProgress" => ("In Bearbeitung", "text-blue-700", "bg-blue-100"),
+        "WaitingOnUser" => ("Wartet", "text-yellow-700", "bg-yellow-100"),
+        "Resolved" => ("Gelöst", "text-green-700", "bg-green-100"),
+        "Closed" => ("Geschlossen", "text-gray-700", "bg-gray-100"),
+        _ => (Status, "text-gray-700", "bg-gray-100")
+    };
+}
+
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium @bgClass @colorClass">
+    @label
+</span>
