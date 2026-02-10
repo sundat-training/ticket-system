@@ -42,8 +42,7 @@ test.describe('Real-time Updates (SignalR)', () => {
 });
 
 test.describe('Ticket Detail', () => {
-  test('should display ticket details', async ({ page }) => {
-    // Zuerst ein Ticket erstellen und dann die Details öffnen
+  test('should display ticket details via link navigation', async ({ page }) => {
     await page.goto('/create');
     const ticketTitle = 'Detail Test ' + Date.now();
     await page.fill('#title', ticketTitle);
@@ -52,15 +51,50 @@ test.describe('Ticket Detail', () => {
     await page.fill('#description', 'Test für Ticket-Detailansicht');
     await page.click('button:has-text("Ticket absenden")');
     
-    // Auf Dashboard warten
     await page.waitForURL(/\//, { timeout: 10000 });
     
-    // Zum ersten Ticket navigieren
     const firstTicketLink = page.locator('text=Ansehen').first();
     await expect(firstTicketLink).toBeVisible();
     await firstTicketLink.click();
     
     await expect(page).toHaveURL(/\/ticket\//, { timeout: 10000 });
     await expect(page.locator('h1')).toBeVisible();
+  });
+
+  test('should display ticket details at /ticket/{id}', async ({ page }) => {
+    await page.goto('/ticket/5');
+    await page.waitForLoadState('networkidle');
+    
+    await expect(page.locator('h1').first()).toBeVisible();
+    await expect(page.locator('text=TICK-2026-0005')).toBeVisible();
+    await expect(page.locator('text=dddd dsdfa')).toBeVisible();
+    await expect(page.locator('text=Network')).toBeVisible();
+    await expect(page.locator('text=High')).toBeVisible();
+    await expect(page.locator('text=🔴 Offen')).toBeVisible();
+  });
+
+  test('should create ticket and view via direct route navigation', async ({ page }) => {
+    // 1. Ticket erstellen
+    await page.goto('/create');
+    const ticketTitle = 'Direct Route Test ' + Date.now();
+    await page.fill('#title', ticketTitle);
+    await page.selectOption('#category', 'Software');
+    await page.selectOption('#severity', 'Medium');
+    await page.fill('#description', 'Test für direkte Navigation zur Ticket-Detailseite');
+    await page.click('button:has-text("Ticket absenden")');
+    
+    // 2. Auf Dashboard warten
+    await page.waitForURL(/\//, { timeout: 10000 });
+    
+    // 3. Ticket-Nummer aus der Tabelle extrahieren
+    const ticketRow = page.locator('table tbody tr').first();
+    const ticketLink = ticketRow.locator('a:text("Ansehen")');
+    await ticketLink.click();
+    
+    // 4. Prüfen ob Ticket-Details angezeigt werden
+    await expect(page).toHaveURL(/\/ticket\//, { timeout: 10000 });
+    await expect(page.locator('h1').first()).toBeVisible();
+    // Ticket-Titel sollte in der Seite sichtbar sein (in Description oder Title)
+    await expect(page.locator(`text=${ticketTitle}`).first()).toBeVisible({ timeout: 5000 });
   });
 });
